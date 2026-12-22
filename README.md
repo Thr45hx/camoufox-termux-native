@@ -137,7 +137,16 @@ gpu                    # shows the GPU
 gpu <program>          # Vulkan on the GPU, OpenGL / OpenGL ES through Mesa zink
 ```
 
-It works without a window (compute, offscreen rendering). It exposes `VK_ANDROID_external_memory_android_hardware_buffer`, which apps such as Termux:GUI use to show buffers on screen. There is no X11 or Wayland window support.
+**On screen with [Termux:GUI](https://github.com/termux/termux-gui):** `gpu/termux/demo` draws a ray-marched 3D scene at 1008×1344 and shows it live, about 50 fps on battery. Termux:GUI hands out Android hardware buffers and the GPU renders straight into them, with no copies.
+
+```bash
+pkg install termux-gui-c shaderc vulkan-loader-generic vulkan-headers      # and the Termux:GUI app
+sh gpu/termux/demo/build.sh && gpu gpu/termux/demo/demo 30
+```
+
+<img src="docs/termux_gui_g6.jpg" width="270" alt="3D scene drawn by a Termux program on the G6 GPU, shown in Termux:GUI">
+
+Compute and offscreen rendering work too. There is no X11 or Wayland window support.
 
 **Camoufox** (glibc). WebGL 2 on the GPU, also headless:
 
