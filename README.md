@@ -27,7 +27,7 @@ issues make an untouched Camoufox **crash on Android** regardless. This repo fix
 
 ---
 
-## The two real bugs (it is **not** "Firefox is unsupported on Android")
+## The real bugs (it is **not** "Firefox is unsupported on Android")
 
 ### 1. `libxul.so` RELR relocations → SIGSEGV in static init
 
@@ -83,6 +83,20 @@ clang -O2 -o catch_syscall tools/catch_syscall.c
 ./catch_syscall ./your-glibc-binary --args
 ```
 
+### 3. DNS times out: Android has no `/etc/resolv.conf`
+
+glibc reads its nameservers from `/etc/resolv.conf`. On Android `/etc` points to the read-only `/system/etc`, which has no such file, so glibc asks
+`127.0.0.1:53` and nobody answers. In Camoufox every page ends in "Problem loading page", while `curl` in Termux works, because it uses Android's own resolver.
+
+**The fix:** `/etc/resolv.conf` and `/sdcard/res.conf` are both 16 characters long, so the path inside `libc.so.6` can be swapped in place, without moving anything.
+
+```bash
+python3 patch_libc_resolv.py debian-lib/libc.so.6
+```
+
+The launcher creates `/sdcard/res.conf` if it is missing. That needs storage permission (`termux-setup-storage`).
+The same trick on a static musl binary: [grok-cli-termux-native](https://github.com/Thr45hx/grok-cli-termux-native).
+
 ---
 
 ## Setup
@@ -93,7 +107,8 @@ clang -O2 -o catch_syscall tools/catch_syscall.c
    `camoufox-bin` interpreter should point at your `debian-lib/ld-linux-aarch64.so.1`.
 2. `python3 fix_relr.py libxul.so`
 3. `python3 patch_glibc_seccomp.py debian-lib`
-4. Launch with `camoufox-native.sh` (edit the paths at the top). Key env: unset `LD_PRELOAD`
+4. `python3 patch_libc_resolv.py debian-lib/libc.so.6` *(DNS fix)*
+5. Launch with `camoufox-native.sh` (edit the paths at the top). Key env: unset `LD_PRELOAD`
    (Termux's `libtermux-exec` demands versioned Bionic `libc.so`), set
    `LD_LIBRARY_PATH=run-bin:debian-lib`, run the binary directly so `/proc/self/exe` is
    `camoufox-bin` (Firefox finds `libxul`/`omni.ja`/`dependentlibs.list` next to it).

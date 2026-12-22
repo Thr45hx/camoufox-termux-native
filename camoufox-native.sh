@@ -31,6 +31,11 @@ export MOZ_ENABLE_WAYLAND=0
 # Optional: avoid accidental Debian libc poisoning of parent shells is N/A —
 # we only set LD_LIBRARY_PATH for the exec'd process.
 mkdir -p "$HOME" "$TMPDIR" "$XDG_RUNTIME_DIR"
+# DNS: the patched libc.so.6 reads /sdcard/res.conf (see patch_libc_resolv.py)
+if [ ! -s /sdcard/res.conf ]; then
+  printf "nameserver 1.1.1.1\nnameserver 8.8.8.8\nnameserver 8.8.4.4\n" > /sdcard/res.conf 2>/dev/null \
+    || echo "cannot write /sdcard/res.conf: run termux-setup-storage, or web pages will not load" >&2
+fi
 cd "$RUN"
 
 # Critical on Termux: drop Bionic LD_PRELOAD (libtermux-exec-*) before
