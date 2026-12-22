@@ -118,6 +118,44 @@ The same trick on a static musl binary: [grok-cli-termux-native](https://github.
 ./camoufox-native.sh --headless --screenshot ~/shot.png https://example.com
 ```
 
+## GPU: WebGL in Camoufox, Vulkan and OpenGL in Termux (Tensor G6)
+
+Tested on a Pixel 11 Pro XL (PowerVR C-Series CXTP-48-1536), Android 17 build `CP4A.261205.008.B2`, driver 26.1. No root. Other phones need changes, see below.
+
+A 1024×1024 shader test (`gpu/tests/egltest.c`), milliseconds per frame, same picture:
+
+| | CPU (llvmpipe) | GPU |
+|---|---|---|
+| Termux program | 398 | **13 to 17** |
+| Camoufox's Debian libraries | 82 | **13** |
+
+**Termux programs** (native, bionic). Android ships its Vulkan driver as a HAL module that the normal Vulkan loader cannot use, so Termux falls back to the CPU. `gpu/termux/` is a small driver bridge:
+
+```bash
+gpu/build.sh termux
+gpu                    # shows the GPU
+gpu <program>          # Vulkan on the GPU, OpenGL / OpenGL ES through Mesa zink
+```
+
+It works without a window (compute, offscreen rendering). It exposes `VK_ANDROID_external_memory_android_hardware_buffer`, which apps such as Termux:GUI use to show buffers on screen. There is no X11 or Wayland window support.
+
+**Camoufox** (glibc). WebGL 2 on the GPU, also headless:
+
+```bash
+gpu/build.sh camoufox
+```
+
+![WebGL cube in headless Camoufox on the G6 GPU](docs/webgl_g6.png)
+
+- `mini_linker.c` + `vk_powervr_shim.c`: load Android's linker and the vendor driver inside a glibc process and offer it as a Vulkan driver.
+- `glxtest.c`: Firefox asks a helper of this name whether the GPU is usable. The Camoufox release does not include it, so WebGL was always off.
+- If the build lists missing libraries, put them into `gl-lib/` next to `debian-lib/`. For Debian bookworm we needed `libgbm1 libsensors5 libelf1 libz3-4 libtinfo6 libxml2 libicu72`.
+- WebGPU stays off: this Firefox build blocks it on Linux.
+
+**Porting.** The addresses inside Android's linker are looked up at run time, so Android updates should not break that part. Still specific to this driver: the path `vulkan.powervr.so`, the HAL id `"vk0"` and the function pointers at `+0x78 / +0x80 / +0x88` of the device struct.
+
+---
+
 ## Automation (Playwright / Juggler)
 
 Use **`--juggler-pipe`** (this build has no TCP `-juggler <port>`). Transport = Playwright pipe:

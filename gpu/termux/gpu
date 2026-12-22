@@ -1,0 +1,6 @@
+#!/data/data/com.termux/files/usr/bin/sh
+# run a Termux program on the phone's own GPU: Vulkan directly, OpenGL / OpenGL ES through Mesa zink.   usage: gpu <command> [args]     gpu = show the GPU
+D=${PREFIX:-/data/data/com.termux/files/usr}/lib/vk-powervr
+export VK_ICD_FILENAMES="$D/icd.json" VK_DRIVER_FILES="$D/icd.json" MESA_LOADER_DRIVER_OVERRIDE=zink GALLIUM_DRIVER=zink
+[ $# -gt 0 ] && exec "$@"
+exec vulkaninfo --summary
